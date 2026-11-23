@@ -1,7 +1,7 @@
 {
   "note": "Per-client 90-day plans and project timelines. You fill these. While a client's entry is empty, the weekly recap says nothing about plans for them.",
   "plans": {
-    "Client A (7h cap)": {
+    "Client A (6h cap)": {
       "client": "Client A",
       "goal": "Onboarding runs without the founder by the end of the quarter",
       "milestones": [
@@ -10,7 +10,7 @@
         { "name": "Hand off to the team and document it", "due": "2026-03-13", "done": false }
       ]
     },
-    "Client B (4h cap)": {}
+    "Client B (3h cap)": {}
   },
   "updated": "2026-01-05"
 }
