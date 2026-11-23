@@ -4,7 +4,7 @@ An AI agent that reads your time-tracking data every Friday afternoon and writes
 
 It never tracks for you, never decides what mattered, and never talks to a client. It reads, adds up, and writes one message to you. You read it, adjust what it missed, and make your plans.
 
-> "Manual tracking was so difficult because I kept on getting into a workflow and just getting into a zone. I would just get so excited about work, I wouldn't start the timer. I just wanted that to be one less thing I was doing that wasn't the work of work."
+> "Manual tracking was tricky because I kept on getting out from a workflow and had trouble just getting into a zone. I just wanted that to be one less thing I was doing that wasn't the work of work."
 >
 > Ada Wogu, Fractional COO, [The Optimized CEO](https://www.theoptimized.ceo)
 
