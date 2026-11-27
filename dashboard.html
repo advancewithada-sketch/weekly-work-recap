@@ -182,6 +182,23 @@ footer a { color: var(--ink-2); }
   .card, .client-row { padding-left: 14px; padding-right: 14px; }
   .chart { --gap: 3px; }
 }
+
+.start{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:18px 20px;margin:22px 0 6px;box-shadow:var(--shadow)}
+.start-k{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px}
+.start-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.start h3{font-size:15px;margin:0 0 4px}
+.start p{margin:0 0 8px;font-size:14px;color:var(--ink-2);line-height:1.55}
+.start code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.start-tip{font-size:13px!important}
+.addh{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+.addh label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--ink-3);font-family:'IBM Plex Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.addh input,.addh select{font:inherit;font-family:inherit;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 9px;min-width:0;max-width:170px}
+.addh button{font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:8px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.addh button.ghost{background:transparent;color:var(--accent)}
+.addh button:active{transform:scale(.96)}
+.addh [hidden]{display:none!important}
+.addh-msg{font-size:12.5px;color:var(--ink-2)}
+@media (max-width:640px){.start-cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -191,6 +208,31 @@ footer a { color: var(--ink-2); }
   <h1>Client Time Map</h1>
   <p class="subtitle">Hours you logged per client against each client's weekly cap. Logged time entries are the record; auto-tracked screen time is shown next to them, never added in.</p>
   <div class="meta-line" id="meta-line"></div>
+
+  <section class="start" aria-label="Start here">
+    <div class="start-k">Start here: get your hours in</div>
+    <div class="start-cols">
+      <div>
+        <h3>Connect Timing (it runs itself)</h3>
+        <p>This map fills itself in when it can read <b>Timing</b>, the time-tracking app. Track your work in Timing, make each client a project with its weekly cap in the name, like <code>Client A (6h cap)</code>, and connect Timing to Claude. Every Friday the recap agent reads your week and refreshes this page. You don't touch a thing.</p>
+      </div>
+      <div>
+        <h3>Or do it by hand</h3>
+        <p>No Timing? You can run this completely by hand. Add your hours below as you go, or all at once on Friday. They save in this browser. To keep them for good, hit <b>Copy my data</b> and paste it over the <code>DATA</code> block in this file.</p>
+        <p class="start-tip">Already track time in a spreadsheet? Give Claude the sheet (date, client, hours) and ask it to turn it into this file's <code>DATA</code> block.</p>
+      </div>
+    </div>
+    <form class="addh" id="addh">
+      <label>Date <input type="date" id="addh-d" required></label>
+      <label>Client <select id="addh-c"></select></label>
+      <label class="addh-new" id="addh-newwrap" hidden>New client <input type="text" id="addh-n" placeholder="Client name"></label>
+      <label class="addh-new" id="addh-capwrap" hidden>Weekly cap (h) <input type="number" id="addh-cap" min="0" step="0.5" placeholder="6"></label>
+      <label>Hours <input type="number" id="addh-h" min="0.25" step="0.25" required placeholder="1.5"></label>
+      <button type="submit">Add hours</button>
+      <button type="button" id="addh-copy" class="ghost">Copy my data</button>
+      <span class="addh-msg" id="addh-msg" role="status"></span>
+    </form>
+  </section>
 
   <div class="stats-row">
     <div class="stat-tile"><div class="stat-num" id="stat-all">0h</div><div class="stat-label">Client hours, all data</div></div>
@@ -400,7 +442,7 @@ const PROJECTS = (DATA.projects || []).map((p, i) => ({...p, idx: i % 8, color: 
 const WEEK0 = DATA.weekStartsOn === 0 ? 0 : 1;
 
 // One continuous day spine, from the start of the first week to the end of the last.
-const SPINE = (() => {
+function buildSpine() {
   const keys = Object.keys(DATA.days || {}).sort();
   if (!keys.length) return [];
   let a = parseISO(keys[0]), b = parseISO(keys[keys.length - 1]);
@@ -409,7 +451,8 @@ const SPINE = (() => {
   const out = [];
   for (let t = a.getTime(); t <= b.getTime(); t += DAY_MS) out.push(iso(new Date(t)));
   return out;
-})();
+}
+let SPINE = buildSpine();
 
 const dayRec = d => (DATA.days && DATA.days[d]) || {};
 const logged = (days, name) => days.reduce((s, d) => s + ((dayRec(d).logged || {})[name] || 0), 0);
@@ -697,6 +740,63 @@ function renderHeader() {
     ? `${keys.length} days of data · ${fmtD(parseISO(keys[0]))} → ${fmtD(parseISO(keys[keys.length - 1]))}${DATA.updated ? ` · updated ${fmtD(parseISO(DATA.updated))}` : ''}`
     : 'No data yet. Fill the DATA block at the top of the script.';
 }
+
+/* ---- Add hours by hand: saved in this browser, merged into DATA, exportable ---- */
+const MANUAL_KEY = 'clienttimemap.manual';
+function loadManual() { try { return JSON.parse(localStorage.getItem(MANUAL_KEY) || '{"entries":[],"clients":[]}'); } catch (e) { return { entries: [], clients: [] }; } }
+function saveManual(m) { try { localStorage.setItem(MANUAL_KEY, JSON.stringify(m)); return true; } catch (e) { return false; } }
+function addClient(name, cap) {
+  if (PROJECTS.some(p => p.name === name)) return;
+  const i = PROJECTS.length;
+  const p = { name, project: cap ? `${name} (${cap}h cap)` : name, cap: cap || 0, kind: 'client' };
+  (DATA.projects = DATA.projects || []).push(p);
+  PROJECTS.push({ ...p, idx: i % 8, color: `var(--c${i % 8})` });
+}
+function addEntry(d, name, h) {
+  DATA.days = DATA.days || {};
+  const rec = DATA.days[d] = DATA.days[d] || {};
+  rec.logged = rec.logged || {};
+  rec.logged[name] = Math.round(((rec.logged[name] || 0) + h) * 100) / 100;
+}
+(function initManual() {
+  const m = loadManual();
+  (m.clients || []).forEach(c => addClient(c.name, c.cap));
+  (m.entries || []).forEach(e => addEntry(e.d, e.c, e.h));
+  SPINE = buildSpine();
+  const sel = document.getElementById('addh-c'), dIn = document.getElementById('addh-d'), msg = document.getElementById('addh-msg');
+  const fill = () => { sel.innerHTML = PROJECTS.filter(p => !p.archived).map(p => `<option>${esc(p.name)}</option>`).join('') + '<option value="__new">+ New client</option>'; };
+  fill();
+  dIn.value = new Date().toISOString().slice(0, 10);
+  sel.addEventListener('change', () => { const n = sel.value === '__new'; document.getElementById('addh-newwrap').hidden = !n; document.getElementById('addh-capwrap').hidden = !n; });
+  document.getElementById('addh').addEventListener('submit', e => {
+    e.preventDefault();
+    const d = dIn.value, h = parseFloat(document.getElementById('addh-h').value);
+    let name = sel.value;
+    if (!d || !(h > 0)) { msg.textContent = 'Add a date and the hours first.'; return; }
+    const mm = loadManual();
+    if (name === '__new') {
+      name = (document.getElementById('addh-n').value || '').trim();
+      const cap = parseFloat(document.getElementById('addh-cap').value) || 0;
+      if (!name) { msg.textContent = 'Give the new client a name.'; return; }
+      addClient(name, cap); (mm.clients = mm.clients || []).push({ name, cap }); fill(); sel.value = name;
+      document.getElementById('addh-newwrap').hidden = true; document.getElementById('addh-capwrap').hidden = true;
+    }
+    addEntry(d, name, h); (mm.entries = mm.entries || []).push({ d, c: name, h });
+    const kept = saveManual(mm);
+    DATA.updated = new Date().toISOString().slice(0, 10);
+    document.getElementById('addh-h').value = '';
+    msg.textContent = `Added ${h}h for ${name} on ${d}.` + (kept ? '' : ' This browser won\'t keep it, so copy your data before you close the page.');
+    SPINE = buildSpine(); offset = 0;
+    renderHeader(); update();
+  });
+  document.getElementById('addh-copy').addEventListener('click', () => {
+    const txt = 'const DATA = ' + JSON.stringify(DATA, null, 1) + ';';
+    const done = () => { msg.textContent = 'Copied. Paste it over the DATA block in this file and save.'; };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.width = '100%'; ta.rows = 8; msg.textContent = 'Select all of this, copy it, and paste it over the DATA block:'; msg.after(ta); ta.select(); };
+    try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+  });
+})();
+
 
 renderHeader();
 renderChips();

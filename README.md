@@ -93,6 +93,8 @@ Copy [`work_plans.example.json`](work_plans.example.json), fill in a client's go
 
 **Open it.** Double-click the file to open it in your browser; it needs no server and no internet. To see it on your phone or share it, ask Claude to publish `dashboard.html` as an artifact, then put that artifact's link in the dashboard step of the prompt.
 
+**Two ways to fill it.** Connect **Timing** (the time-tracking app) to Claude and the Friday recap agent refreshes the page for you. No Timing? Run it by hand: the page has an **Add hours** form (date, client, hours, or a new client with its weekly cap). Entries save in your browser, and **Copy my data** gives you a block to paste over `DATA` so they're kept for good. Already track time in a spreadsheet? Give Claude the sheet and ask it to turn it into the `DATA` block.
+
 ## Files
 
 | File | What it is |
