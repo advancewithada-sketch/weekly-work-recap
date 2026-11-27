@@ -13,10 +13,6 @@ An AI agent that reads your time-tracking data every Friday afternoon and writes
 
 It never tracks for you, never decides what mattered, and never talks to a client. It reads, adds up, and writes one message to you. You read it, adjust what it missed, and make your plans.
 
-> "Manual tracking was tricky because I kept on getting out from a workflow and had trouble just getting into a zone. I just wanted that to be one less thing I was doing that wasn't the work of work."
->
-> Ada Wogu, Fractional COO, [The Optimized CEO](https://www.theoptimized.ceo)
-
 ## Features
 
 - Reads each client's weekly cap straight from the project name
@@ -95,5 +91,3 @@ Copy [`work_plans.example.json`](work_plans.example.json), fill in a client's go
 ## Shared as-is
 
 This is the agent exactly as it runs in one Fractional COO practice, with names taken out. No support, no roadmap. Fork it and make it yours.
-
-Made by Ada, Fractional COO, at [The Optimized CEO](https://www.theoptimized.ceo). I build the backend your business actually runs on.
