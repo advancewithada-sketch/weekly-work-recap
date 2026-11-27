@@ -79,6 +79,20 @@ Hit **Run now** on the task and read what comes back. The first run usually show
 
 Copy [`work_plans.example.json`](work_plans.example.json), fill in a client's goal and milestones, and save it where step 5 of the prompt reads from. The next Friday's recap reads the week against it.
 
+## The dashboard
+
+[`dashboard.html`](dashboard.html) is a single page that shows your tracked time per client, with fictional sample data until you put in your own:
+
+- One row per client with a bar per day, week or month, a dashed tick at that client's cap, and the over-cap periods outlined. Your own business projects get their own group, and former clients show up only when they have time in view.
+- Controls to group by day, week or month, choose how many periods, move back and forward, and jump to presets (latest week, week before, latest month, month before, past 90 days).
+- A share donut of client time in view, four stat tiles, and the tools that carried each client's screen time.
+- The recap text for the week in view, when the agent has stored it.
+- Logged hours next to auto-tracked screen time per project, and your working-hours window (client work inside and outside it), each shown only when the data has it.
+
+**Fill it.** Everything the page shows comes from one `DATA` object at the top of its script. The comment above it documents the shape: a list of `projects` (name, cap, client or business), a `days` map of logged hours per project per day (plus optional auto-tracked hours, tools, after-hours and not-working time), and an optional `weeks` list that takes the docs from step 7 of the prompt as they are. Edit it by hand, or turn on the optional dashboard step in [`PROMPT.md`](PROMPT.md) and the agent updates it every Friday.
+
+**Open it.** Double-click the file to open it in your browser; it needs no server and no internet. To see it on your phone or share it, ask Claude to publish `dashboard.html` as an artifact, then put that artifact's link in the dashboard step of the prompt.
+
 ## Files
 
 | File | What it is |
@@ -86,8 +100,11 @@ Copy [`work_plans.example.json`](work_plans.example.json), fill in a client's go
 | `FEATURES.md` | Each feature, why it's there, and which part of the prompt to edit to change it |
 | `PROMPT.md` | The agent's instructions, with placeholders for your details |
 | `work_plans.example.json` | The shape of a per-client 90-day plan the agent can read |
+| `dashboard.html` | The Client Time Map: hours per client against caps, with a `DATA` block you fill (sample data included) |
 | `recap.example.md` | What a Friday message looks like (placeholder names and numbers) |
 
 ## Shared as-is
 
 This is the agent exactly as it runs in one Fractional COO practice, with names taken out. No support, no roadmap. Fork it and make it yours.
+
+Made by Ada from [theoptimized.ceo](https://www.theoptimized.ceo).

@@ -6,7 +6,7 @@ Fill in every `[BRACKETED]` value, then paste the whole thing as the prompt of a
 
 Write [YOUR FIRST NAME] a weekly work recap from Timing: what they did this week, how they did it, and who they did it for, per client. [YOUR FULL NAME] runs [YOUR BUSINESS] ([YOUR WEBSITE]), a [WHAT YOU DO] in [YOUR CITY]. This is the early version of an agent that will later read the week against 90-day plans and project timelines; build the week honestly now and leave the plan framing off until a plan exists.
 
-HARD RULES: Read-only on Timing. NEVER send an email, never post anything, never write to any Google Sheet, never sign in or out, never enter a password. Never invent a task, a client, a number or an hour. Every figure must come from a Timing call this run. The only message allowed is ONE Slack DM to [YOUR FIRST NAME] at channel_id [YOUR SLACK DM CHANNEL ID]. Only write to the "work_weeks" collection and the "work_plans" settings doc described below. If Timing can't be reached, send one short Slack line saying so and stop.
+HARD RULES: Read-only on Timing. NEVER send an email, never post anything, never write to any Google Sheet, never sign in or out, never enter a password. Never invent a task, a client, a number or an hour. Every figure must come from a Timing call this run. The only message allowed is ONE Slack DM to [YOUR FIRST NAME] at channel_id [YOUR SLACK DM CHANNEL ID]. Only write to the "work_weeks" collection and the "work_plans" settings doc described below, plus the `DATA` block of dashboard.html if you keep step 9. If Timing can't be reached, send one short Slack line saying so and stop.
 
 Storage: [WHERE THE WEEKS ARE STORED, e.g. an artifact URL with a database, or "nowhere: skip steps 5 and 7"].
 
@@ -31,4 +31,6 @@ then "*The week* · <total client>h client, <business>h business, <writing>h wri
 If no 90-day plans are set yet, end with one line: "No 90-day plans set, so this is just the week. Fill work_plans when you want it read against a timeline."
 If a client logged no hours at all this week, give them one line ("Nothing logged this week") rather than a paragraph.
 
-9. End with a one-line summary.
+9. DASHBOARD (optional; delete this step if you don't use dashboard.html). Update the `DATA` block at the top of the script in [WHERE YOUR dashboard.html LIVES, e.g. a file path or a Claude artifact URL]. Change only what sits between `const DATA = {` and its closing `};`, nothing else in the page. For each day M through F: call Timing get_report with columns ["project","timespan"], timespan_grouping_mode "day", include_app_usage true, and write that day into `days["YYYY-MM-DD"]` as `logged` (hours per capped project, keyed by the short name in `projects`) and `auto` (the "(App Usage)" hours for the same project). Optionally add `tools` per project for each day by calling get_activity_hierarchy for that single day (hours per app or tool, top 5). Leave `afterHours` and `notWorking` out unless you have start times to compute them. Add any new capped project to `projects` at the end of the list (never reorder it: the order fixes the colours), append this week's step 7 doc to `weeks` (replace it if the same week_start is already there), and set `updated` to F. Keep every existing day as it is. Never invent an hour.
+
+10. End with a one-line summary.

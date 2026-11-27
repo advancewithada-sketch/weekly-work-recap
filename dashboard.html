@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Client Time Map</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4;
+  --surface: #fcfcfb;
+  --surface-2: #ecebe7;
+  --border: #e1e0d9;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #75736d;
+  --accent: #2a78d6;
+  --accent-ink: #ffffff;
+  --over: #c0352f;
+  --shadow: 0 1px 2px rgba(0,0,0,0.05);
+  --hatch: rgba(255,255,255,0.6);
+  --c0: #2a78d6; --c1: #eb6834; --c2: #1baf7a; --c3: #eda100;
+  --c4: #e87ba4; --c5: #008300; --c6: #6250d6; --c7: #e34948;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d0d0d; --surface: #1a1a19; --surface-2: #262624; --border: #2c2c2a;
+    --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8d86;
+    --accent: #3987e5; --accent-ink: #ffffff; --over: #ef6b62;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4); --hatch: rgba(13,13,13,0.55);
+    --c0: #3987e5; --c1: #d95926; --c2: #199e70; --c3: #c98500;
+    --c4: #d55181; --c5: #0ca30c; --c6: #9085e9; --c7: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0d0d; --surface: #1a1a19; --surface-2: #262624; --border: #2c2c2a;
+  --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8d86;
+  --accent: #3987e5; --accent-ink: #ffffff; --over: #ef6b62;
+  --shadow: 0 1px 3px rgba(0,0,0,0.4); --hatch: rgba(13,13,13,0.55);
+  --c0: #3987e5; --c1: #d95926; --c2: #199e70; --c3: #c98500;
+  --c4: #d55181; --c5: #0ca30c; --c6: #9085e9; --c7: #e66767;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: hidden; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 940px; margin: 0 auto; padding: 40px 16px 80px; }
+
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+h1 { font-size: 36px; font-weight: 700; margin: 6px 0 10px; letter-spacing: -0.02em; text-wrap: balance; }
+.subtitle { color: var(--ink-2); font-size: 15.5px; max-width: 64ch; margin: 0; }
+.meta-line { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+
+h2 { font-size: 20px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
+.section-sub { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; max-width: 70ch; }
+section { margin-bottom: 40px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 14px; }
+.ctrl-group { display: flex; flex-direction: column; gap: 7px; }
+.ctrl-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.chip-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.chip {
+  padding: 7px 14px; border-radius: 100px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink-2); font: 600 12.5px var(--mono);
+  cursor: pointer; user-select: none; transition: background .12s, color .12s, border-color .12s;
+}
+.chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip:hover:not(.active):not(.disabled) { border-color: var(--accent); color: var(--ink); }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip.nav { min-width: 38px; text-align: center; }
+.chip.disabled { opacity: 0.35; cursor: default; }
+.presets { margin: 0 0 14px; }
+.presets .chip { font-size: 12px; padding: 6px 12px; }
+
+.stats-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 24px 0 34px; }
+.stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px 14px; box-shadow: var(--shadow); min-width: 0; }
+.stat-num { font: 600 22px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 11.5px; color: var(--ink-2); margin-top: 6px; }
+
+.span-line { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
+.span-line b { color: var(--ink); }
+
+.client-list { display: flex; flex-direction: column; gap: 10px; }
+.client-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px 16px 13px; box-shadow: var(--shadow); min-width: 0; }
+.cw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 11px; flex-wrap: wrap; }
+.cw-name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.cw-swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+.cw-cap { font: 600 10.5px var(--mono); color: var(--ink-3); border: 1px solid var(--border); border-radius: 100px; padding: 2px 8px; }
+.cw-total { font: 600 13px var(--mono); color: var(--ink-2); }
+.cw-total b { color: var(--ink); font-size: 15px; }
+.cw-total .over { color: var(--over); }
+
+.chart { --gap: 6px; }
+.chart-vals, .chart-labels { display: flex; gap: var(--gap); }
+.chart-plot { display: flex; align-items: stretch; gap: var(--gap); height: 62px; position: relative; border-bottom: 1px solid var(--border); }
+.cell { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.chart-plot .cell { align-items: flex-end; position: relative; }
+.cap-tick { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink-3); opacity: .6; pointer-events: none; z-index: 2; }
+.cap-tick.clamped { opacity: .28; }
+.cap-tag { position: absolute; right: 2px; bottom: 100%; margin-bottom: 2px; font: 9px var(--mono); color: var(--ink-3); white-space: nowrap; }
+.bar-val { font: 700 11px var(--mono); color: var(--ink); margin-bottom: 4px; white-space: nowrap; }
+.bar-val.over { color: var(--over); }
+.bar-rect { width: 100%; max-width: 56px; border-radius: 4px 4px 0 0; min-height: 2px; }
+.bar-rect.over { outline: 1.5px solid var(--over); outline-offset: 1px; }
+.bar-label { font: 9.5px var(--mono); color: var(--ink-3); margin-top: 6px; white-space: nowrap; }
+.bar-label.skip { visibility: hidden; }
+
+.mix { margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--border); }
+.mix-cap { font: 10px var(--mono); color: var(--ink-3); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 7px; }
+.mix-strip { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.mix-seg { height: 100%; }
+.mix-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 9px; }
+.mix-item { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ink-2); }
+.mix-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.mix-item b { font-family: var(--mono); color: var(--ink); font-weight: 600; }
+.empty-former { font: 12px var(--mono); color: var(--ink-3); padding: 2px; }
+.divider { font: 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 22px 0 6px; }
+
+.share-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 14px; display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 26px; align-items: center; }
+.donut-wrap { position: relative; width: 168px; height: 168px; }
+.donut-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.donut-seg { transition: opacity .12s; }
+.donut-seg:hover { opacity: .72; }
+.donut-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.donut-centre .big { font: 600 26px/1 var(--mono); letter-spacing: -0.02em; }
+.donut-centre .small { font-size: 10.5px; color: var(--ink-3); margin-top: 5px; }
+.share-legend { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.share-item { display: grid; grid-template-columns: 12px minmax(0,1fr) auto auto; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+.share-item + .share-item { border-top: 1px solid var(--border); }
+.share-dot { width: 10px; height: 10px; border-radius: 3px; }
+.share-h { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; }
+.share-pct { font: 11.5px var(--mono); color: var(--ink-3); min-width: 40px; text-align: right; }
+.share-empty { font-size: 13px; color: var(--ink-3); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px 16px; box-shadow: var(--shadow); }
+.recap-item + .recap-item { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+.recap-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-weight: 700; font-size: 14.5px; }
+.recap-head .h { font: 600 12.5px var(--mono); color: var(--ink-2); }
+.recap-head .h.over { color: var(--over); }
+.recap-did { font-size: 14px; color: var(--ink-2); margin: 4px 0 0; }
+.recap-tools { font: 11.5px var(--mono); color: var(--ink-3); margin-top: 4px; }
+.recap-empty { font-size: 13.5px; color: var(--ink-3); }
+
+.gap-row { display: grid; grid-template-columns: 108px minmax(0,1fr) 56px; gap: 12px; align-items: center; padding: 7px 0; }
+.gap-row + .gap-row { border-top: 1px solid var(--border); }
+.gap-name { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.gap-bars { display: flex; flex-direction: column; gap: 3px; }
+.gap-bar { height: 11px; border-radius: 3px; position: relative; min-width: 2px; }
+.gap-bar.logged { background: var(--accent); }
+.gap-bar.auto { background-color: var(--ink-3); background-image: repeating-linear-gradient(45deg, var(--hatch) 0 2px, transparent 2px 5px); }
+.gap-bar span { position: absolute; left: calc(100% + 7px); top: -3px; font: 10px var(--mono); color: var(--ink-3); white-space: nowrap; }
+.gap-mult { font: 700 14px var(--mono); text-align: right; color: var(--ink-2); }
+.gap-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.gap-key i { width: 14px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+
+.win-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+.win-num { font: 600 24px/1.1 var(--mono); }
+.win-num.muted { color: var(--ink-3); }
+.win-cap { font-size: 11.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+.win-split { display: flex; gap: 2px; height: 13px; border-radius: 4px; overflow: hidden; margin: 16px 0 8px; }
+.win-split i { display: block; height: 100%; }
+.oo-list { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }
+.oo-chip { font: 11.5px var(--mono); color: var(--ink-2); border: 1px solid var(--border); border-radius: 100px; padding: 3px 10px; }
+.oo-chip b { color: var(--ink); }
+
+footer { border-top: 1px solid var(--border); padding-top: 20px; margin-top: 12px; font: 12.5px/1.7 var(--mono); color: var(--ink-3); }
+footer a { color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .stats-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  h1 { font-size: 30px; }
+}
+@media (max-width: 640px) {
+  .share-card { grid-template-columns: minmax(0,1fr); justify-items: center; padding: 16px; }
+  .share-legend { width: 100%; }
+  .win-grid { grid-template-columns: minmax(0,1fr); }
+  .gap-row { grid-template-columns: 80px minmax(0,1fr) 44px; gap: 8px; }
+  .card, .client-row { padding-left: 14px; padding-right: 14px; }
+  .chart { --gap: 3px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow" id="eyebrow">Weekly Work Recap</div>
+  <h1>Client Time Map</h1>
+  <p class="subtitle">Hours you logged per client against each client's weekly cap. Logged time entries are the record; auto-tracked screen time is shown next to them, never added in.</p>
+  <div class="meta-line" id="meta-line"></div>
+
+  <div class="stats-row">
+    <div class="stat-tile"><div class="stat-num" id="stat-all">0h</div><div class="stat-label">Client hours, all data</div></div>
+    <div class="stat-tile"><div class="stat-num" id="stat-range">0h</div><div class="stat-label" id="stat-range-label">Client hours in view</div></div>
+    <div class="stat-tile"><div class="stat-num" id="stat-over">0</div><div class="stat-label">Periods over cap in view</div></div>
+    <div class="stat-tile"><div class="stat-num" id="stat-biz">0h</div><div class="stat-label" id="stat-biz-label">Business hours in view</div></div>
+  </div>
+
+  <section>
+    <h2>Time per client</h2>
+    <p class="section-sub">One row per client, never stacked. The dashed line is the weekly cap from the project name, scaled to the period you are viewing (a month gets its days divided by 7, a day gets none).</p>
+
+    <div class="controls">
+      <div class="ctrl-group"><span class="ctrl-label">Group by</span><div class="chip-row" id="gran-toggle"></div></div>
+      <div class="ctrl-group"><span class="ctrl-label">How many</span><div class="chip-row" id="range-toggle"></div></div>
+      <div class="ctrl-group"><span class="ctrl-label">Move</span>
+        <div class="chip-row">
+          <span class="chip nav" id="nav-prev" role="button" tabindex="0" title="Earlier" aria-label="Earlier">←</span>
+          <span class="chip nav" id="nav-next" role="button" tabindex="0" title="Later" aria-label="Later">→</span>
+          <span class="chip nav" id="nav-now" role="button" tabindex="0">Latest</span>
+        </div>
+      </div>
+    </div>
+    <div class="chip-row presets" id="presets"></div>
+
+    <div class="span-line" id="span-line"></div>
+
+    <div class="share-card">
+      <div class="donut-wrap">
+        <svg viewBox="0 0 42 42" id="donut" role="img" aria-label="Share of client hours in view"></svg>
+        <div class="donut-centre"><div class="big" id="donut-total">0h</div><div class="small">client time in view</div></div>
+      </div>
+      <div class="share-legend" id="share-legend"></div>
+    </div>
+
+    <div class="client-list" id="client-list"></div>
+  </section>
+
+  <section id="recap-section">
+    <h2>The recap for this week</h2>
+    <p class="section-sub">What the Friday recap wrote for the week in view, from the stored weeks. Pick a single week (Group by Week, How many 1) to see it.</p>
+    <div class="card" id="recap-card"></div>
+  </section>
+
+  <section id="audit-section">
+    <h2>Logged vs auto-tracked</h2>
+    <p class="section-sub">Your tracker also files auto-tracked screen time under projects, so its project totals are not your hours. Same period as above, both layers side by side.</p>
+    <div class="card" id="audit-card"></div>
+  </section>
+
+  <section id="window-section">
+    <h2 id="window-title">Your work window</h2>
+    <p class="section-sub" id="window-sub"></p>
+    <div class="card" id="window-card"></div>
+  </section>
+
+  <footer>Made by Ada from <a href="https://www.theoptimized.ceo">theoptimized.ceo</a></footer>
+</div>
+
+<script>
+/* ==========================================================================
+   DATA: the only part you edit. Everything below it reads from here.
+
+   Replace the sample below with your own numbers each week (the Weekly Work
+   Recap agent can do it for you: see the optional step in PROMPT.md).
+   All hours are decimal hours (1.25 = 1h15m). Dates are YYYY-MM-DD.
+
+   DATA = {
+     business:     string   shown in the header
+     updated:      "YYYY-MM-DD", the last day you pulled data for
+     weekStartsOn: 1 = Monday (matches the recap's Monday to Friday week), 0 = Sunday
+     window:       optional { start: 10, end: 19 }  your working hours, 24h clock.
+                   Leave it out to hide the work window card.
+
+     projects: [   one per capped project, in the order you want them shown.
+                   The order fixes each project's colour, so keep it stable.
+       { name:     short label shown on the page ("Client A"),
+         project:  optional, the full tracker project name ("Client A (6h cap)"),
+                   used to match the recap's stored weeks,
+         cap:      weekly cap in hours (the number in the project name), or null,
+         kind:     "client" or "business" (business rows sit in their own group),
+         archived: optional true for a former client }
+     ],
+
+     days: {       one entry per day you have data for. Days you leave out count as 0.
+       "YYYY-MM-DD": {
+         logged:     { "<name>": hours }   your logged time entries per project (required)
+         auto:       { "<name>": hours }   optional, auto-tracked screen time filed under
+                                           that project (your tracker's "App Usage" line)
+         tools:      { "<name>": { "<app or tool>": hours } }  optional, which apps
+                                           carried that project's screen time
+         afterHours: { "<name>": hours }   optional, logged client time outside `window`
+         notWorking: hours                 optional, "not working" time inside `window`
+       }
+     },
+
+     weeks: [      optional, the weeks the recap stored (its "work_weeks" docs), as is:
+       { week_start: "YYYY-MM-DD", week_end: "YYYY-MM-DD",
+         clients: [ { project, hours, cap, over_under, did, tools: [..] } ],
+         totals:  { client_hours, business_hours, writing_hours } }
+     ]
+   }
+
+   The sample is fictional: three clients, two business projects, ten weeks.
+   ========================================================================== */
+const DATA = {
+ business: "Your business",
+ updated: "2026-03-13",
+ weekStartsOn: 1,
+ window: { start: 10, end: 19 },
+ projects: [
+  { name: "Client A", project: "Client A (6h cap)", cap: 6, kind: "client" },
+  { name: "Client B", project: "Client B (3h cap)", cap: 3, kind: "client" },
+  { name: "Client C", project: "Client C (4h cap)", cap: 4, kind: "client", archived: true },
+  { name: "Your business", project: "Your business (12h weekly)", cap: 12, kind: "business" },
+  { name: "Writing", project: "Writing (8h weekly)", cap: 8, kind: "business" },
+ ],
+ days: {
+  "2026-01-05": {"logged":{"Client A":0.5,"Client B":0.25,"Client C":0.5,"Your business":3.0,"Writing":1.0},"auto":{"Client A":1.0,"Client B":0.5,"Client C":0.75,"Your business":3.5,"Writing":1.25},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":0.5},"Client C":{"Airtable":0.5,"Slack":0.25},"Your business":{"Google Docs":2.75,"Figma":0.25,"Canva":0.25,"Website editor":0.25},"Writing":{"Google Docs":1.0,"Notes":0.25}},"notWorking":1.0},
+  "2026-01-06": {"logged":{"Client A":0.5,"Client B":0.25,"Client C":0.75,"Your business":2.5,"Writing":1.0},"auto":{"Client A":0.5,"Client B":0.25,"Client C":1.5,"Your business":3.25,"Writing":1.5},"tools":{"Client A":{"ClickUp":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":1.0,"Google Sheets":0.5},"Your business":{"Google Docs":1.75,"Canva":0.75,"Website editor":0.75},"Writing":{"Google Docs":1.25,"Notes":0.25}},"afterHours":{"Client C":0.5},"notWorking":1.25},
+  "2026-01-07": {"logged":{"Client A":1.25,"Client B":0.5,"Client C":0.5,"Your business":2.75,"Writing":0.5},"auto":{"Client A":2.75,"Client B":1.0,"Client C":0.5,"Your business":3.25,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.5,"Google Docs":0.5,"Zoom":0.5},"Client B":{"Zoom":0.75,"Notion":0.25,"Gmail":0.25},"Client C":{"Airtable":0.25,"Slack":0.25},"Your business":{"Google Docs":1.5,"Figma":0.5,"Canva":0.75,"Website editor":0.75},"Writing":{"Google Docs":0.5,"Notes":0.25}},"afterHours":{"Client B":0.5,"Client C":0.5},"notWorking":1.25},
+  "2026-01-08": {"logged":{"Client A":0.75,"Client B":0.25,"Client C":0.75,"Your business":1.75,"Writing":0.5},"auto":{"Client A":1.0,"Client B":0.5,"Client C":0.75,"Your business":2.75,"Writing":0.75},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":0.5,"Slack":0.25,"Google Sheets":0.25},"Your business":{"Google Docs":1.75,"Figma":0.75},"Writing":{"Google Docs":0.75}},"afterHours":{"Client A":0.5},"notWorking":0.75},
+  "2026-01-09": {"logged":{"Client A":0.75,"Client B":0.25,"Client C":0.5,"Your business":3.0,"Writing":1.0},"auto":{"Client A":0.75,"Client B":0.25,"Client C":0.5,"Your business":5.0,"Writing":1.75},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":0.25,"Google Sheets":0.25},"Your business":{"Google Docs":3.0,"Figma":1.0,"Website editor":1.0},"Writing":{"Google Docs":1.5,"Notes":0.25}},"afterHours":{"Client C":0.25},"notWorking":0.75},
+  "2026-01-12": {"logged":{"Client A":1.0,"Client B":0.5,"Client C":0.25,"Your business":2.0,"Writing":0.5},"auto":{"Client A":2.0,"Client B":1.0,"Client C":0.25,"Your business":4.25,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.0,"Gmail":0.5,"Zoom":0.5},"Client B":{"Zoom":0.75,"Gmail":0.25},"Client C":{"Airtable":0.25},"Your business":{"Google Docs":2.75,"Figma":1.0,"Canva":0.5,"Website editor":0.25},"Writing":{"Google Docs":0.5,"Notes":0.25}},"notWorking":1.75},
+  "2026-01-13": {"logged":{"Client A":1.25,"Client B":0.5,"Client C":0.5,"Your business":3.0,"Writing":0.75},"auto":{"Client A":2.5,"Client B":0.75,"Client C":0.75,"Your business":6.0,"Writing":1.0},"tools":{"Client A":{"ClickUp":1.0,"Google Docs":0.5,"Gmail":0.5,"Zoom":0.5},"Client B":{"Zoom":0.5,"Gmail":0.25},"Client C":{"Airtable":0.5,"Slack":0.25},"Your business":{"Google Docs":2.5,"Figma":1.25,"Canva":1.5,"Website editor":1.0},"Writing":{"Google Docs":0.5,"Notes":0.5}},"afterHours":{"Client C":0.25},"notWorking":1.25},
+  "2026-01-14": {"logged":{"Client A":1.5,"Client B":0.25,"Client C":0.5,"Your business":2.25,"Writing":0.75},"auto":{"Client A":2.25,"Client B":0.5,"Client C":0.75,"Your business":3.75,"Writing":1.0},"tools":{"Client A":{"ClickUp":1.5,"Google Docs":0.5,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5},"Client C":{"Airtable":0.5,"Slack":0.25},"Your business":{"Google Docs":2.75,"Canva":0.5,"Website editor":0.25},"Writing":{"Google Docs":0.75,"Notes":0.25}},"notWorking":1.25},
+  "2026-01-15": {"logged":{"Client A":1.0,"Client B":0.5,"Client C":0.75,"Your business":2.0,"Writing":1.0},"auto":{"Client A":1.75,"Client B":0.75,"Client C":1.25,"Your business":4.25,"Writing":2.0},"tools":{"Client A":{"ClickUp":1.25,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Client C":{"Airtable":0.75,"Slack":0.25,"Google Sheets":0.25},"Your business":{"Google Docs":2.25,"Figma":0.75,"Canva":1.0,"Website editor":0.25},"Writing":{"Google Docs":1.75,"Notes":0.25}},"notWorking":1.0},
+  "2026-01-16": {"logged":{"Client A":0.75,"Client B":0.5,"Client C":0.5,"Your business":2.25,"Writing":0.5},"auto":{"Client A":1.0,"Client B":0.75,"Client C":0.75,"Your business":3.25,"Writing":0.5},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":0.5,"Notion":0.25},"Client C":{"Airtable":0.5,"Slack":0.25},"Your business":{"Google Docs":2.0,"Figma":0.5,"Canva":0.75},"Writing":{"Google Docs":0.25,"Notes":0.25}},"notWorking":0.5},
+  "2026-01-19": {"logged":{"Client A":1.75,"Client B":0.5,"Client C":0.25,"Your business":1.75,"Writing":0.5},"auto":{"Client A":3.5,"Client B":0.5,"Client C":0.5,"Your business":2.0,"Writing":1.0},"tools":{"Client A":{"ClickUp":3.0,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":0.25},"Your business":{"Google Docs":1.25,"Figma":0.25,"Canva":0.5},"Writing":{"Google Docs":0.75,"Notes":0.25}},"afterHours":{"Client C":0.25},"notWorking":0.5},
+  "2026-01-20": {"logged":{"Client A":1.0,"Client B":0.5,"Client C":0.25,"Your business":2.75,"Writing":1.0},"auto":{"Client A":1.25,"Client B":0.75,"Client C":0.25,"Your business":3.25,"Writing":1.75},"tools":{"Client A":{"ClickUp":1.0},"Client B":{"Zoom":0.5},"Client C":{"Airtable":0.25},"Your business":{"Google Docs":1.75,"Figma":0.25,"Canva":0.5,"Website editor":0.75},"Writing":{"Google Docs":1.5,"Notes":0.25}},"afterHours":{"Client A":0.5,"Client B":0.5,"Client C":0.25},"notWorking":2.0},
+  "2026-01-21": {"logged":{"Client A":1.25,"Client B":0.5,"Client C":0.5,"Your business":1.5,"Writing":0.75},"auto":{"Client A":2.0,"Client B":0.75,"Client C":0.75,"Your business":3.25,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.75},"Client B":{"Zoom":0.25,"Notion":0.25,"Gmail":0.25},"Client C":{"Airtable":0.5,"Slack":0.25},"Your business":{"Google Docs":2.0,"Figma":0.5,"Canva":0.25,"Website editor":0.75},"Writing":{"Google Docs":0.5,"Notes":0.25}},"notWorking":1.5},
+  "2026-01-22": {"logged":{"Client A":1.25,"Client B":0.5,"Client C":0.75,"Your business":2.25,"Writing":0.5},"auto":{"Client A":1.5,"Client B":0.75,"Client C":1.25,"Your business":2.5,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.25,"Gmail":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Client C":{"Airtable":0.75,"Slack":0.5},"Your business":{"Google Docs":1.25,"Figma":0.5,"Canva":0.25,"Website editor":0.5},"Writing":{"Google Docs":0.5,"Notes":0.25}},"afterHours":{"Client A":0.5},"notWorking":0.75},
+  "2026-01-23": {"logged":{"Client A":1.25,"Client B":0.5,"Client C":0.5,"Your business":2.25,"Writing":0.75},"auto":{"Client A":2.5,"Client B":1.0,"Client C":0.5,"Your business":2.75,"Writing":1.5},"tools":{"Client A":{"ClickUp":1.75,"Google Docs":0.5,"Gmail":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Client C":{"Airtable":0.25},"Your business":{"Google Docs":2.25,"Figma":0.25,"Website editor":0.25},"Writing":{"Google Docs":1.25,"Notes":0.25}},"afterHours":{"Client A":0.5},"notWorking":1.75},
+  "2026-01-26": {"logged":{"Client A":1.75,"Client B":0.25,"Client C":0.5,"Your business":2.5,"Writing":0.75},"auto":{"Client A":3.5,"Client B":0.25,"Client C":1.0,"Your business":3.0,"Writing":1.5},"tools":{"Client A":{"ClickUp":2.5,"Google Docs":0.75,"Zoom":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":0.75,"Google Sheets":0.25},"Your business":{"Google Docs":1.5,"Figma":0.25,"Canva":0.75,"Website editor":0.5},"Writing":{"Google Docs":1.25,"Notes":0.25}},"notWorking":1.25},
+  "2026-01-27": {"logged":{"Client A":2.0,"Client B":0.25,"Client C":0.25,"Your business":2.0,"Writing":0.75},"auto":{"Client A":2.75,"Client B":0.5,"Client C":0.25,"Your business":4.0,"Writing":1.5},"tools":{"Client A":{"ClickUp":1.5,"Gmail":0.5,"Zoom":0.75},"Client B":{"Zoom":0.25,"Gmail":0.25},"Client C":{"Airtable":0.25},"Your business":{"Google Docs":1.75,"Figma":1.0,"Canva":1.0,"Website editor":0.25},"Writing":{"Google Docs":1.25,"Notes":0.25}},"afterHours":{"Client A":0.75,"Client C":0.25},"notWorking":0.75},
+  "2026-01-28": {"logged":{"Client A":1.5,"Client B":0.25,"Client C":0.5,"Your business":2.75,"Writing":0.5},"auto":{"Client A":2.25,"Client B":0.5,"Client C":1.0,"Your business":5.25,"Writing":0.5},"tools":{"Client A":{"ClickUp":1.75,"Google Docs":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":0.5,"Slack":0.25,"Google Sheets":0.25},"Your business":{"Google Docs":2.25,"Figma":1.0,"Canva":0.75,"Website editor":1.25},"Writing":{"Google Docs":0.5}},"afterHours":{"Client B":0.25},"notWorking":2.0},
+  "2026-01-29": {"logged":{"Client A":1.0,"Client B":0.25,"Client C":0.25,"Your business":2.0,"Writing":0.75},"auto":{"Client A":2.0,"Client B":0.25,"Client C":0.5,"Your business":2.5,"Writing":1.25},"tools":{"Client A":{"ClickUp":1.25,"Google Docs":0.25,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.25},"Client C":{"Airtable":0.5},"Your business":{"Google Docs":1.25,"Figma":0.25,"Canva":0.5,"Website editor":0.75},"Writing":{"Google Docs":1.0,"Notes":0.25}},"afterHours":{"Client C":0.25},"notWorking":1.0},
+  "2026-01-30": {"logged":{"Client A":1.0,"Client B":0.25,"Client C":0.25,"Your business":1.25,"Writing":0.5},"auto":{"Client A":2.25,"Client B":0.5,"Client C":0.25,"Your business":2.0,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.0,"Google Docs":0.25,"Gmail":0.5,"Zoom":0.5},"Client B":{"Zoom":0.25,"Notion":0.25},"Client C":{"Airtable":0.25},"Your business":{"Google Docs":1.0,"Figma":0.25,"Canva":0.25,"Website editor":0.5},"Writing":{"Google Docs":0.5,"Notes":0.25}},"afterHours":{"Client A":0.5},"notWorking":0.5},
+  "2026-02-02": {"logged":{"Client A":1.25,"Client B":0.5,"Your business":1.5,"Writing":0.5},"auto":{"Client A":2.5,"Client B":0.75,"Your business":1.75,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.5,"Google Docs":0.5,"Zoom":0.5},"Client B":{"Zoom":0.5,"Gmail":0.25},"Your business":{"Google Docs":1.0,"Figma":0.25,"Canva":0.25},"Writing":{"Google Docs":0.5,"Notes":0.25}},"afterHours":{"Client A":1.0},"notWorking":1.5},
+  "2026-02-03": {"logged":{"Client A":1.0,"Client B":0.5,"Your business":2.0,"Writing":0.75},"auto":{"Client A":1.25,"Client B":0.75,"Your business":3.25,"Writing":1.75},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.75,"Figma":0.25,"Canva":0.75,"Website editor":0.5},"Writing":{"Google Docs":1.25,"Notes":0.5}},"afterHours":{"Client A":0.5,"Client B":0.25},"notWorking":1.75},
+  "2026-02-04": {"logged":{"Client A":1.25,"Client B":0.5,"Your business":1.5,"Writing":1.75},"auto":{"Client A":1.75,"Client B":1.0,"Your business":1.75,"Writing":3.75},"tools":{"Client A":{"ClickUp":1.25,"Google Docs":0.25},"Client B":{"Zoom":0.75,"Notion":0.25},"Your business":{"Google Docs":0.75,"Figma":0.25,"Canva":0.5,"Website editor":0.5},"Writing":{"Google Docs":3.5,"Notes":0.25}},"notWorking":0.75},
+  "2026-02-05": {"logged":{"Client A":0.5,"Client B":0.5,"Your business":3.0,"Writing":0.75},"auto":{"Client A":1.0,"Client B":1.0,"Your business":6.0,"Writing":1.25},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.25},"Client B":{"Zoom":0.5,"Notion":0.25},"Your business":{"Google Docs":4.0,"Canva":1.0,"Website editor":0.75},"Writing":{"Google Docs":1.25}},"afterHours":{"Client A":0.5},"notWorking":1.5},
+  "2026-02-06": {"logged":{"Client A":1.25,"Client B":0.75,"Your business":2.75,"Writing":1.5},"auto":{"Client A":1.5,"Client B":1.0,"Your business":4.0,"Writing":1.75},"tools":{"Client A":{"ClickUp":0.75,"Gmail":0.5,"Zoom":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":2.0,"Canva":1.0,"Website editor":1.0},"Writing":{"Google Docs":1.25,"Notes":0.5}},"notWorking":1.75},
+  "2026-02-09": {"logged":{"Client A":1.0,"Client B":0.5,"Your business":1.5,"Writing":0.5},"auto":{"Client A":1.5,"Client B":1.0,"Your business":3.0,"Writing":0.75},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.25,"Gmail":0.5},"Client B":{"Zoom":0.75,"Notion":0.25},"Your business":{"Google Docs":1.75,"Figma":0.25,"Canva":0.75,"Website editor":0.25},"Writing":{"Google Docs":0.5,"Notes":0.25}},"notWorking":2.0},
+  "2026-02-10": {"logged":{"Client A":0.75,"Client B":0.5,"Your business":1.25,"Writing":0.5},"auto":{"Client A":1.0,"Client B":1.0,"Your business":2.25,"Writing":1.0},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.5,"Figma":0.5,"Canva":0.25,"Website editor":0.25},"Writing":{"Google Docs":0.75,"Notes":0.25}},"afterHours":{"Client A":0.5,"Client B":0.5},"notWorking":2.0},
+  "2026-02-11": {"logged":{"Client A":1.0,"Client B":0.5,"Your business":2.5,"Writing":1.0},"auto":{"Client A":1.25,"Client B":1.0,"Your business":4.25,"Writing":2.25},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":1.0},"Your business":{"Google Docs":2.5,"Figma":0.5,"Canva":1.0,"Website editor":0.5},"Writing":{"Google Docs":1.75,"Notes":0.5}},"afterHours":{"Client B":0.5},"notWorking":2.0},
+  "2026-02-12": {"logged":{"Client A":1.0,"Client B":0.25,"Your business":1.75,"Writing":0.5},"auto":{"Client A":1.25,"Client B":0.5,"Your business":2.0,"Writing":1.0},"tools":{"Client A":{"ClickUp":0.75,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5},"Your business":{"Google Docs":1.0,"Figma":0.25,"Canva":0.25,"Website editor":0.5},"Writing":{"Google Docs":0.75,"Notes":0.25}},"afterHours":{"Client A":0.25},"notWorking":0.75},
+  "2026-02-13": {"logged":{"Client A":1.0,"Client B":0.25,"Your business":2.25,"Writing":1.0},"auto":{"Client A":1.75,"Client B":0.5,"Your business":3.5,"Writing":2.0},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.25,"Gmail":0.25,"Zoom":0.5},"Client B":{"Zoom":0.25,"Gmail":0.25},"Your business":{"Google Docs":2.75,"Figma":0.5,"Canva":0.25},"Writing":{"Google Docs":1.5,"Notes":0.5}},"notWorking":2.0},
+  "2026-02-16": {"logged":{"Client A":0.5,"Client B":0.75,"Your business":1.25,"Writing":0.75},"auto":{"Client A":0.75,"Client B":1.0,"Your business":2.75,"Writing":1.0},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.25,"Figma":0.5,"Canva":0.5,"Website editor":0.5},"Writing":{"Google Docs":0.75,"Notes":0.25}},"notWorking":1.25},
+  "2026-02-17": {"logged":{"Client A":0.75,"Client B":0.75,"Your business":1.25,"Writing":0.5},"auto":{"Client A":1.25,"Client B":0.75,"Your business":2.25,"Writing":1.0},"tools":{"Client A":{"ClickUp":1.0,"Google Docs":0.25},"Client B":{"Zoom":0.5,"Notion":0.25},"Your business":{"Google Docs":1.25,"Figma":0.5,"Canva":0.25,"Website editor":0.25},"Writing":{"Google Docs":0.75,"Notes":0.25}},"notWorking":0.75},
+  "2026-02-18": {"logged":{"Client A":1.0,"Client B":0.25,"Your business":1.25,"Writing":0.75},"auto":{"Client A":1.25,"Client B":0.25,"Your business":2.25,"Writing":1.25},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.25,"Gmail":0.25},"Client B":{"Zoom":0.25},"Your business":{"Google Docs":1.0,"Figma":0.5,"Canva":0.5,"Website editor":0.25},"Writing":{"Google Docs":1.25}},"notWorking":1.5},
+  "2026-02-19": {"logged":{"Client A":1.0,"Client B":0.25,"Your business":1.5,"Writing":0.5},"auto":{"Client A":2.0,"Client B":0.5,"Your business":3.25,"Writing":0.75},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.5,"Gmail":0.25,"Zoom":0.5},"Client B":{"Zoom":0.5},"Your business":{"Google Docs":1.75,"Figma":0.75,"Canva":0.25,"Website editor":0.5},"Writing":{"Google Docs":0.75}},"notWorking":2.0},
+  "2026-02-20": {"logged":{"Client A":0.5,"Client B":0.5,"Your business":1.25,"Writing":0.75},"auto":{"Client A":1.0,"Client B":0.75,"Your business":2.75,"Writing":1.0},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5},"Your business":{"Google Docs":1.75,"Figma":0.25,"Canva":0.5,"Website editor":0.25},"Writing":{"Google Docs":0.75,"Notes":0.25}},"afterHours":{"Client A":0.5},"notWorking":0.75},
+  "2026-02-23": {"logged":{"Client A":0.75,"Client B":0.25,"Your business":2.0,"Writing":0.75},"auto":{"Client A":1.5,"Client B":0.25,"Your business":4.25,"Writing":1.0},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.25,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.25},"Your business":{"Google Docs":2.75,"Figma":0.5,"Canva":1.0},"Writing":{"Google Docs":1.0}},"notWorking":1.5},
+  "2026-02-24": {"logged":{"Client A":1.0,"Client B":0.5,"Your business":2.25,"Writing":1.25},"auto":{"Client A":1.75,"Client B":1.0,"Your business":3.25,"Writing":1.5},"tools":{"Client A":{"ClickUp":1.0,"Gmail":0.5,"Zoom":0.25},"Client B":{"Zoom":0.75,"Notion":0.25},"Your business":{"Google Docs":1.75,"Figma":0.25,"Canva":0.75,"Website editor":0.5},"Writing":{"Google Docs":1.25,"Notes":0.25}},"afterHours":{"Client A":0.25,"Client B":0.5},"notWorking":1.5},
+  "2026-02-25": {"logged":{"Client A":1.75,"Client B":0.5,"Your business":1.0,"Writing":1.0},"auto":{"Client A":2.0,"Client B":1.0,"Your business":2.0,"Writing":2.0},"tools":{"Client A":{"ClickUp":1.25,"Google Docs":0.5},"Client B":{"Zoom":0.75},"Your business":{"Google Docs":1.25,"Figma":0.25,"Website editor":0.5},"Writing":{"Google Docs":1.75,"Notes":0.25}},"notWorking":0.5},
+  "2026-02-26": {"logged":{"Client A":0.75,"Client B":0.5,"Your business":3.0,"Writing":1.5},"auto":{"Client A":1.0,"Client B":0.75,"Your business":4.0,"Writing":3.0},"tools":{"Client A":{"ClickUp":0.5,"Google Docs":0.25,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5,"Notion":0.25},"Your business":{"Google Docs":3.25,"Canva":0.25,"Website editor":0.25},"Writing":{"Google Docs":2.0,"Notes":1.0}},"notWorking":0.75},
+  "2026-02-27": {"logged":{"Client A":1.75,"Client B":0.5,"Your business":1.5,"Writing":1.25},"auto":{"Client A":3.25,"Client B":1.0,"Your business":2.75,"Writing":1.75},"tools":{"Client A":{"ClickUp":1.75,"Google Docs":0.5,"Gmail":0.75,"Zoom":0.25},"Client B":{"Zoom":0.5,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.75,"Figma":1.0,"Canva":0.25},"Writing":{"Google Docs":1.75}},"notWorking":0.75},
+  "2026-03-02": {"logged":{"Client A":1.25,"Client B":1.0,"Your business":1.5,"Writing":1.0},"auto":{"Client A":2.25,"Client B":2.0,"Your business":2.0,"Writing":1.75},"tools":{"Client A":{"ClickUp":1.5,"Gmail":0.5,"Zoom":0.25},"Client B":{"Zoom":1.0,"Notion":0.5,"Gmail":0.5},"Your business":{"Google Docs":1.0,"Canva":0.5,"Website editor":0.5},"Writing":{"Google Docs":1.75}},"notWorking":1.5},
+  "2026-03-03": {"logged":{"Client A":0.75,"Client B":0.75,"Your business":1.25,"Writing":0.5},"auto":{"Client A":1.0,"Client B":1.0,"Your business":2.0,"Writing":1.0},"tools":{"Client A":{"ClickUp":0.75},"Client B":{"Zoom":0.75,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.0,"Figma":0.5,"Canva":0.25,"Website editor":0.25},"Writing":{"Google Docs":0.75,"Notes":0.25}},"notWorking":1.75},
+  "2026-03-04": {"logged":{"Client A":0.75,"Client B":0.5,"Your business":2.0,"Writing":1.0},"auto":{"Client A":1.5,"Client B":0.75,"Your business":2.75,"Writing":1.75},"tools":{"Client A":{"ClickUp":1.0,"Gmail":0.25,"Zoom":0.25},"Client B":{"Zoom":0.5,"Notion":0.25},"Your business":{"Google Docs":1.75,"Figma":0.5,"Website editor":0.5},"Writing":{"Google Docs":1.25,"Notes":0.5}},"notWorking":0.5},
+  "2026-03-05": {"logged":{"Client A":1.0,"Client B":1.0,"Your business":2.5,"Writing":1.0},"auto":{"Client A":2.0,"Client B":1.75,"Your business":4.75,"Writing":1.75},"tools":{"Client A":{"ClickUp":1.25,"Google Docs":0.75,"Zoom":0.25},"Client B":{"Zoom":1.0,"Notion":0.5,"Gmail":0.25},"Your business":{"Google Docs":3.0,"Figma":0.75,"Canva":0.5,"Website editor":0.5},"Writing":{"Google Docs":1.75}},"notWorking":1.0},
+  "2026-03-06": {"logged":{"Client A":1.25,"Client B":1.0,"Your business":2.5,"Writing":1.25},"auto":{"Client A":1.5,"Client B":2.0,"Your business":3.25,"Writing":1.5},"tools":{"Client A":{"ClickUp":1.0,"Google Docs":0.5},"Client B":{"Zoom":1.5,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.5,"Figma":0.25,"Canva":0.75,"Website editor":0.75},"Writing":{"Google Docs":1.0,"Notes":0.5}},"notWorking":1.75},
+  "2026-03-09": {"logged":{"Client A":1.0,"Client B":0.5,"Your business":2.0,"Writing":0.5},"auto":{"Client A":1.25,"Client B":1.0,"Your business":3.75,"Writing":1.0},"tools":{"Client A":{"ClickUp":1.0,"Zoom":0.25},"Client B":{"Zoom":0.75,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":2.25,"Figma":0.5,"Canva":0.5,"Website editor":0.75},"Writing":{"Google Docs":0.75,"Notes":0.25}},"afterHours":{"Client A":0.5,"Client B":0.5},"notWorking":1.5},
+  "2026-03-10": {"logged":{"Client A":1.25,"Client B":0.5,"Your business":2.5,"Writing":0.5},"auto":{"Client A":2.25,"Client B":1.0,"Your business":4.0,"Writing":0.75},"tools":{"Client A":{"ClickUp":1.5,"Google Docs":0.25,"Gmail":0.5},"Client B":{"Zoom":0.75,"Gmail":0.25},"Your business":{"Google Docs":2.25,"Figma":1.0,"Canva":0.25,"Website editor":0.75},"Writing":{"Google Docs":0.75}},"notWorking":1.75},
+  "2026-03-11": {"logged":{"Client A":1.5,"Client B":0.5,"Your business":1.5,"Writing":0.25},"auto":{"Client A":3.25,"Client B":1.0,"Your business":2.75,"Writing":0.25},"tools":{"Client A":{"ClickUp":2.0,"Gmail":0.5,"Zoom":0.5},"Client B":{"Zoom":0.75,"Notion":0.25,"Gmail":0.25},"Your business":{"Google Docs":1.5,"Figma":0.5,"Website editor":0.75},"Writing":{"Google Docs":0.25}},"notWorking":0.75},
+  "2026-03-12": {"logged":{"Client A":1.25,"Client B":0.25,"Your business":3.0,"Writing":0.75},"auto":{"Client A":1.75,"Client B":0.5,"Your business":5.5,"Writing":1.5},"tools":{"Client A":{"ClickUp":0.75,"Gmail":0.25,"Zoom":0.5},"Client B":{"Zoom":0.5},"Your business":{"Google Docs":3.0,"Figma":0.75,"Canva":0.25,"Website editor":1.5},"Writing":{"Google Docs":1.25,"Notes":0.25}},"notWorking":1.25},
+  "2026-03-13": {"logged":{"Client A":0.75,"Client B":0.25,"Your business":2.25,"Writing":0.25},"auto":{"Client A":1.5,"Client B":0.25,"Your business":3.5,"Writing":0.5},"tools":{"Client A":{"ClickUp":0.75,"Google Docs":0.5,"Zoom":0.25},"Client B":{"Zoom":0.25},"Your business":{"Google Docs":1.75,"Figma":0.5,"Canva":0.25,"Website editor":0.75},"Writing":{"Google Docs":0.5}},"afterHours":{"Client B":0.25},"notWorking":1.25},
+ },
+ weeks: [
+  {"week_start": "2026-03-02", "week_end": "2026-03-06", "clients": [{"project": "Client A (6h cap)", "hours": 5.0, "cap": 6, "over_under": -1.0, "did": "Finished the onboarding checklist and recorded two walkthrough videos, then reviewed the welcome emails with the team.", "tools": ["ClickUp", "Google Docs", "Zoom"]}, {"project": "Client B (3h cap)", "hours": 4.25, "cap": 3, "over_under": 1.25, "did": "Monthly reporting call, the follow-up notes and a cleanup of the shared dashboard.", "tools": ["Zoom", "Notion"]}, {"project": "Your business (12h weekly)", "hours": 9.75, "cap": 12, "over_under": -2.25, "did": "Newsletter draft, the pricing page rewrite and a round of proposal edits.", "tools": ["Google Docs", "Figma", "Website editor"]}, {"project": "Writing (8h weekly)", "hours": 4.75, "cap": 8, "over_under": -3.25, "did": "Two drafts for the blog and an outline for next month.", "tools": ["Google Docs", "Notes"]}], "totals": {"client_hours": 9.25, "business_hours": 9.75, "writing_hours": 4.75}},
+  {"week_start": "2026-03-09", "week_end": "2026-03-13", "clients": [{"project": "Client A (6h cap)", "hours": 5.75, "cap": 6, "over_under": -0.25, "did": "Handed the onboarding checklist to the team and started documenting the handoff.", "tools": ["ClickUp", "Google Docs", "Gmail"]}, {"project": "Client B (3h cap)", "hours": 2.0, "cap": 3, "over_under": -1.0, "did": "Weekly check-in and the quarterly numbers pulled into one view.", "tools": ["Zoom", "Notion", "Gmail"]}, {"project": "Your business (12h weekly)", "hours": 11.25, "cap": 12, "over_under": -0.75, "did": "Pricing page went live, plus admin and invoicing.", "tools": ["Website editor", "Google Docs", "Canva"]}, {"project": "Writing (8h weekly)", "hours": 2.25, "cap": 8, "over_under": -5.75, "did": "Edited one draft and published it.", "tools": ["Google Docs"]}], "totals": {"client_hours": 7.75, "business_hours": 11.25, "writing_hours": 2.25}},
+ ],
+};
+/* ========================== end of DATA ================================== */
+
+const GRANS = [
+  {key: 'day',   label: 'Day',   ranges: [1, 7, 14, 30, 90]},
+  {key: 'week',  label: 'Week',  ranges: [1, 4, 8, 13, 26, 'All']},
+  {key: 'month', label: 'Month', ranges: [1, 3, 6, 12, 'All']},
+];
+const PRESETS = [
+  {label: 'Latest week',  gran: 'week',  n: 1, off: 0},
+  {label: 'Week before',  gran: 'week',  n: 1, off: 1},
+  {label: 'Latest month', gran: 'month', n: 1, off: 0},
+  {label: 'Month before', gran: 'month', n: 1, off: 1},
+  {label: 'Past 90 days', gran: 'day',   n: 90, off: 0},
+];
+const ALL = 9999;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAY_MS = 86400000;
+
+let gran = 'week', rangeN = 1, offset = 0;   // landing view: the latest week
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtH(h) {
+  if (!h || h < 0.005) return '0h';
+  return (h < 10 ? h.toFixed(1) : Math.round(h).toString()).replace(/\.0$/, '') + 'h';
+}
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const iso = dt => dt.toISOString().slice(0, 10);
+const fmtD = d => `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+const sumObj = o => o ? Object.values(o).reduce((s, v) => s + (+v || 0), 0) : 0;
+
+const PROJECTS = (DATA.projects || []).map((p, i) => ({...p, idx: i % 8, color: `var(--c${i % 8})`}));
+const WEEK0 = DATA.weekStartsOn === 0 ? 0 : 1;
+
+// One continuous day spine, from the start of the first week to the end of the last.
+const SPINE = (() => {
+  const keys = Object.keys(DATA.days || {}).sort();
+  if (!keys.length) return [];
+  let a = parseISO(keys[0]), b = parseISO(keys[keys.length - 1]);
+  a = new Date(a.getTime() - ((a.getUTCDay() - WEEK0 + 7) % 7) * DAY_MS);
+  b = new Date(b.getTime() + ((WEEK0 + 6 - b.getUTCDay() + 7) % 7) * DAY_MS);
+  const out = [];
+  for (let t = a.getTime(); t <= b.getTime(); t += DAY_MS) out.push(iso(new Date(t)));
+  return out;
+})();
+
+const dayRec = d => (DATA.days && DATA.days[d]) || {};
+const logged = (days, name) => days.reduce((s, d) => s + ((dayRec(d).logged || {})[name] || 0), 0);
+const autoH  = (days, name) => days.reduce((s, d) => s + ((dayRec(d).auto || {})[name] || 0), 0);
+
+function allBuckets() {
+  const out = [];
+  if (gran === 'day') {
+    SPINE.forEach(d => { const dt = parseISO(d);
+      out.push({label: `${DOW[dt.getUTCDay()]} ${MON[dt.getUTCMonth()]} ${dt.getUTCDate()}`, short: `${MON[dt.getUTCMonth()]} ${dt.getUTCDate()}`, days: [d]}); });
+  } else if (gran === 'week') {
+    for (let i = 0; i < SPINE.length; i += 7) {
+      const days = SPINE.slice(i, i + 7);
+      const a = parseISO(days[0]), b = parseISO(days[days.length - 1]);
+      const label = a.getUTCMonth() === b.getUTCMonth()
+        ? `${MON[a.getUTCMonth()]} ${a.getUTCDate()} to ${b.getUTCDate()}`
+        : `${MON[a.getUTCMonth()]} ${a.getUTCDate()} to ${MON[b.getUTCMonth()]} ${b.getUTCDate()}`;
+      out.push({label, short: `${MON[a.getUTCMonth()]} ${a.getUTCDate()}`, days, week: days[0]});
+    }
+  } else {
+    const by = new Map();
+    SPINE.forEach(d => { const k = d.slice(0, 7); if (!by.has(k)) by.set(k, []); by.get(k).push(d); });
+    [...by.keys()].sort().forEach(k => { const [y, m] = k.split('-').map(Number);
+      out.push({label: `${MON[m - 1]} ${y}`, short: `${MON[m - 1]} '${String(y).slice(2)}`, days: by.get(k)}); });
+  }
+  return out;
+}
+function buildBuckets() {
+  const out = allBuckets();
+  const end = Math.max(1, out.length - offset);
+  const start = Math.max(0, end - Math.min(rangeN, out.length));
+  return out.slice(start, end);
+}
+
+function chipHtml(label, active, attrs) {
+  return `<span class="chip ${active ? 'active' : ''}" role="button" tabindex="0" ${attrs}>${label}</span>`;
+}
+function bindChips(el, fn) {
+  el.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => fn(c));
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(c); } });
+  });
+}
+function bindNav(id, fn) {
+  const el = document.getElementById(id);
+  el.onclick = fn;
+  el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
+}
+function update() { renderChips(); render(); }
+
+function renderChips() {
+  const g = document.getElementById('gran-toggle');
+  g.innerHTML = GRANS.map(x => chipHtml(x.label, x.key === gran, `data-g="${x.key}"`)).join('');
+  bindChips(g, c => { gran = c.dataset.g; rangeN = gran === 'day' ? 14 : gran === 'week' ? 8 : 3; offset = 0; update(); });
+
+  const r = document.getElementById('range-toggle');
+  r.innerHTML = GRANS.find(x => x.key === gran).ranges.map(n => {
+    const v = n === 'All' ? ALL : n;
+    return chipHtml(n, v === rangeN, `data-n="${v}"`);
+  }).join('');
+  bindChips(r, c => { rangeN = +c.dataset.n; offset = 0; update(); });
+
+  const p = document.getElementById('presets');
+  p.innerHTML = PRESETS.map((x, i) => chipHtml(x.label, gran === x.gran && rangeN === x.n && offset === x.off, `data-p="${i}"`)).join('');
+  bindChips(p, c => { const x = PRESETS[+c.dataset.p]; gran = x.gran; rangeN = x.n; offset = x.off; update(); });
+
+  const maxOff = Math.max(0, allBuckets().length - 1);
+  document.getElementById('nav-prev').classList.toggle('disabled', offset >= maxOff);
+  document.getElementById('nav-next').classList.toggle('disabled', offset <= 0);
+  bindNav('nav-prev', () => { if (offset < maxOff) { offset++; update(); } });
+  bindNav('nav-next', () => { if (offset > 0) { offset--; update(); } });
+  bindNav('nav-now',  () => { offset = 0; update(); });
+}
+
+function render() {
+  const buckets = buildBuckets();
+  if (!buckets.length) {
+    document.getElementById('client-list').innerHTML = '<div class="empty-former">No days in DATA yet.</div>';
+    return;
+  }
+  const n = buckets.length;
+  const showVals = n <= 16;
+  const everyNth = n <= 16 ? 1 : Math.ceil(n / 12);
+  const capFactor = b => gran === 'week' ? 1 : gran === 'month' ? b.days.length / 7 : null;
+  const viewDays = buckets.flatMap(b => b.days);
+  let overCount = 0;
+
+  const rowHtml = p => {
+    const vals = buckets.map(b => logged(b.days, p.name));
+    const total = vals.reduce((s, v) => s + v, 0);
+    const capVals = buckets.map(b => { const f = capFactor(b); return p.cap && f ? p.cap * f : null; });
+    // each row scales to its own busiest period, not its cap, so light weeks
+    // still read; a cap above the scale is pinned to the top and faded
+    const rowMax = Math.max(...vals, 0.25);
+
+    const valsRow = buckets.map((b, i) => {
+      const over = capVals[i] !== null && vals[i] > capVals[i] + 0.001;
+      return `<div class="cell">${showVals ? `<div class="bar-val ${over ? 'over' : ''}">${vals[i] > 0 ? fmtH(vals[i]) : ''}</div>` : ''}</div>`;
+    }).join('');
+
+    const plotRow = buckets.map((b, i) => {
+      const capHere = capVals[i];
+      const over = capHere !== null && vals[i] > capHere + 0.001;
+      if (over) overCount++;
+      const pct = Math.max((vals[i] / rowMax) * 100, vals[i] > 0 ? 2 : 0);
+      const tip = `${b.label}: ${fmtH(vals[i])}${capHere !== null ? ` of ${fmtH(capHere)} cap` : ''}${over ? ', over cap' : ''}`;
+      let tick = '';
+      if (capHere !== null) {
+        const raw = (capHere / rowMax) * 100, clamped = raw > 100;
+        const tag = i === n - 1 ? `<span class="cap-tag">cap ${fmtH(capHere)}${clamped ? ' ↑' : ''}</span>` : '';
+        tick = `<div class="cap-tick ${clamped ? 'clamped' : ''}" style="bottom:${Math.min(raw, 100)}%">${tag}</div>`;
+      }
+      return `<div class="cell">${tick}<div class="bar-rect ${over ? 'over' : ''}" style="height:${pct}%;background-color:${p.color}" title="${esc(p.name)}, ${esc(tip)}"></div></div>`;
+    }).join('');
+
+    const labelRow = buckets.map((b, i) =>
+      `<div class="cell"><div class="bar-label ${i % everyNth === 0 ? '' : 'skip'}">${b.short}</div></div>`).join('');
+
+    // which tools carried this project's screen time in view
+    const mix = {}; let mixTotal = 0;
+    viewDays.forEach(d => { const t = (dayRec(d).tools || {})[p.name];
+      if (t) for (const [k, h] of Object.entries(t)) { mix[k] = (mix[k] || 0) + h; mixTotal += h; } });
+    let mixHtml = '';
+    if (mixTotal > 0.02) {
+      const ranked = Object.entries(mix).sort((a, b) => b[1] - a[1]);
+      const top = ranked.slice(0, 5), restH = ranked.slice(5).reduce((s, x) => s + x[1], 0);
+      const OP = [1, .78, .6, .45, .33];
+      const segs = top.map(([k, h], i) => `<span class="mix-seg" style="width:${h / mixTotal * 100}%;background:${p.color};opacity:${OP[i]}" title="${esc(k)}: ${fmtH(h)}"></span>`).join('')
+        + (restH > 0 ? `<span class="mix-seg" style="width:${restH / mixTotal * 100}%;background:var(--ink-3);opacity:.35" title="Everything else: ${fmtH(restH)}"></span>` : '');
+      const legend = top.map(([k, h], i) => `<span class="mix-item"><span class="mix-dot" style="background:${p.color};opacity:${OP[i]}"></span>${esc(k)} <b>${fmtH(h)}</b></span>`).join('')
+        + (restH > 0 ? `<span class="mix-item"><span class="mix-dot" style="background:var(--ink-3);opacity:.35"></span>${ranked.length - 5} more <b>${fmtH(restH)}</b></span>` : '');
+      mixHtml = `<div class="mix"><div class="mix-cap">Which tools, from screen time</div><div class="mix-strip">${segs}</div><div class="mix-legend">${legend}</div></div>`;
+    }
+
+    const capBadge = p.cap ? `<span class="cw-cap">${fmtH(p.cap)} / wk</span>` : '';
+    const weeksInView = Math.max(viewDays.length / 7, 1 / 7);
+    const avgWk = total / weeksInView, avgOver = p.cap && avgWk > p.cap + 0.001;
+    const avgTxt = n === 1 && gran === 'week' ? '' :
+      ` · <span class="${avgOver ? 'over' : ''}">${fmtH(avgWk)} / wk avg${avgOver ? ', over cap' : ''}</span>`;
+    return `<div class="client-row">
+      <div class="cw-head">
+        <div class="cw-name"><span class="cw-swatch" style="background:${p.color}"></span>${esc(p.name)}${capBadge}</div>
+        <div class="cw-total"><b>${fmtH(total)}</b> logged${avgTxt}</div>
+      </div>
+      <div class="chart"><div class="chart-vals">${valsRow}</div><div class="chart-plot">${plotRow}</div><div class="chart-labels">${labelRow}</div></div>
+      ${mixHtml}
+    </div>`;
+  };
+
+  const clients = PROJECTS.filter(p => p.kind !== 'business' && !p.archived);
+  const biz = PROJECTS.filter(p => p.kind === 'business' && !p.archived);
+  const former = PROJECTS.filter(p => p.archived);
+  const formerActive = former.filter(p => logged(viewDays, p.name) > 0.005);
+  let html = clients.map(rowHtml).join('');
+  if (biz.length) html += `<div class="divider">${esc(DATA.business || 'Your business')}</div>` + biz.map(rowHtml).join('');
+  if (formerActive.length) html += `<div class="divider">Former clients</div>` + formerActive.map(rowHtml).join('');
+  else if (former.length) html += `<div class="divider">Former clients</div><div class="empty-former">${former.map(p => esc(p.name)).join(', ')}: no time logged in this range.</div>`;
+  document.getElementById('client-list').innerHTML = html;
+
+  const a = parseISO(viewDays[0]), b = parseISO(viewDays[viewDays.length - 1]);
+  document.getElementById('span-line').innerHTML = `Showing <b>${fmtD(a)} → ${fmtD(b)}</b> · ${n} ${gran}${n === 1 ? '' : 's'}`;
+
+  // share of client time in view (clients only, current and former)
+  const shares = PROJECTS.filter(p => p.kind !== 'business')
+    .map(p => ({p, h: logged(viewDays, p.name)})).filter(x => x.h > 0.005).sort((x, y) => y.h - x.h);
+  const shareTotal = shares.reduce((s, x) => s + x.h, 0);
+  const donut = document.getElementById('donut');
+  if (!shares.length) {
+    donut.innerHTML = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--surface-2)" stroke-width="6"></circle>`;
+    document.getElementById('share-legend').innerHTML = `<div class="share-empty">No client time logged in this range.</div>`;
+  } else {
+    // r makes the circumference exactly 100, so percentages are dash lengths;
+    // a small gap between segments keeps neighbours apart
+    let acc = 0;
+    const gap = shares.length > 1 ? 0.6 : 0;
+    donut.innerHTML = shares.map(x => {
+      const pct = x.h / shareTotal * 100, len = Math.max(pct - gap, 0.1);
+      const seg = `<circle class="donut-seg" cx="21" cy="21" r="15.9155" fill="none" stroke="${x.p.color}" stroke-width="6"
+        stroke-dasharray="${len.toFixed(3)} ${(100 - len).toFixed(3)}" stroke-dashoffset="${((100 - acc) % 100).toFixed(3)}"><title>${esc(x.p.name)}: ${fmtH(x.h)} (${Math.round(pct)}%)</title></circle>`;
+      acc += pct; return seg;
+    }).join('');
+    document.getElementById('share-legend').innerHTML = shares.map(x => `
+      <div class="share-item"><span class="share-dot" style="background:${x.p.color}"></span><span>${esc(x.p.name)}</span>
+      <span class="share-h">${fmtH(x.h)}</span><span class="share-pct">${(x.h / shareTotal * 100).toFixed(0)}%</span></div>`).join('');
+  }
+  document.getElementById('donut-total').textContent = fmtH(shareTotal);
+
+  const bizH = biz.reduce((s, p) => s + logged(viewDays, p.name), 0);
+  document.getElementById('stat-range').textContent = fmtH(shareTotal);
+  document.getElementById('stat-range-label').textContent = `Client hours, ${n} ${gran}${n === 1 ? '' : 's'} in view`;
+  document.getElementById('stat-over').textContent = overCount;
+  document.getElementById('stat-biz').textContent = fmtH(bizH);
+
+  renderRecap(buckets);
+  renderAudit(viewDays);
+  renderWindow(viewDays);
+}
+
+function findProject(label) {
+  return PROJECTS.find(p => p.project === label || p.name === label);
+}
+function renderRecap(buckets) {
+  const card = document.getElementById('recap-card');
+  const weeks = DATA.weeks || [];
+  document.getElementById('recap-section').hidden = !weeks.length;
+  if (!weeks.length) return;
+  if (!(gran === 'week' && buckets.length === 1)) {
+    card.innerHTML = `<div class="recap-empty">Showing more than one week. Pick Latest week or Week before to read that week's recap.</div>`;
+    return;
+  }
+  const wk = weeks.find(w => buckets[0].days.includes(w.week_start));
+  if (!wk) { card.innerHTML = `<div class="recap-empty">No stored recap for the week of ${buckets[0].label}.</div>`; return; }
+  const items = (wk.clients || []).map(c => {
+    const p = findProject(c.project);
+    const name = p ? p.name : c.project;
+    const over = c.cap && c.hours > c.cap + 0.001;
+    const tools = (c.tools || []).length ? `<div class="recap-tools">${c.tools.map(esc).join(' · ')}</div>` : '';
+    return `<div class="recap-item"><div class="recap-head">${p ? `<span class="cw-swatch" style="background:${p.color}"></span>` : ''}${esc(name)}
+      <span class="h ${over ? 'over' : ''}">${fmtH(c.hours)}${c.cap ? ` of ${fmtH(c.cap)}` : ''}${over ? ', over cap' : ''}</span></div>
+      <p class="recap-did">${esc(c.did || 'Nothing logged this week.')}</p>${tools}</div>`;
+  }).join('');
+  const t = wk.totals || {};
+  const tot = `<div class="recap-item"><div class="recap-head">The week <span class="h">${fmtH(t.client_hours)} client · ${fmtH(t.business_hours)} business${t.writing_hours != null ? ` · ${fmtH(t.writing_hours)} writing` : ''}</span></div></div>`;
+  card.innerHTML = items + tot;
+}
+
+function renderAudit(viewDays) {
+  const rows = PROJECTS.map(p => ({p, l: logged(viewDays, p.name), a: autoH(viewDays, p.name)})).filter(r => r.l > 0.005 || r.a > 0.005);
+  const hasAuto = rows.some(r => r.a > 0.005);
+  document.getElementById('audit-section').hidden = !hasAuto;
+  if (!hasAuto) return;
+  const maxH = Math.max(...rows.map(r => Math.max(r.l, r.a)), 1);
+  document.getElementById('audit-card').innerHTML = rows.map(r => {
+    const lw = r.l / maxH * 72, aw = r.a / maxH * 72;
+    const mult = r.l > 0.005 ? `${(r.a / r.l).toFixed(1)}×` : '∞';
+    return `<div class="gap-row"><span class="gap-name">${esc(r.p.name)}</span>
+      <span class="gap-bars">
+        <span class="gap-bar logged" style="width:${Math.max(lw, .4)}%"><span>${fmtH(r.l)} logged</span></span>
+        <span class="gap-bar auto" style="width:${Math.max(aw, .4)}%"><span>${fmtH(r.a)} auto</span></span>
+      </span><span class="gap-mult" title="auto-tracked divided by logged">${mult}</span></div>`;
+  }).join('') + `<div class="gap-key">
+      <span><i style="background:var(--accent)"></i>what you logged</span>
+      <span><i class="gap-bar auto"></i>auto-tracked screen time filed under the project</span>
+      <span>× = auto divided by logged</span></div>`;
+}
+
+function hourLabel(h) { const hh = Math.floor(h), m = Math.round((h - hh) * 60);
+  const s = hh % 12 === 0 ? 12 : hh % 12; return `${s}${m ? ':' + String(m).padStart(2, '0') : ''}${hh < 12 ? 'am' : 'pm'}`; }
+function renderWindow(viewDays) {
+  const w = DATA.window;
+  document.getElementById('window-section').hidden = !w;
+  if (!w) return;
+  const span = `${hourLabel(w.start)} to ${hourLabel(w.end)}`;
+  document.getElementById('window-title').textContent = `Your ${span} window`;
+  document.getElementById('window-sub').textContent = `Client work counts wherever it lands. Not-working time only counts inside ${span}; outside it, it is your own time and is not tallied here.`;
+  const clientNames = PROJECTS.filter(p => p.kind !== 'business').map(p => p.name);
+  let total = 0, out = 0, idle = 0; const outBy = {};
+  viewDays.forEach(d => { const r = dayRec(d);
+    clientNames.forEach(nm => { total += (r.logged || {})[nm] || 0; const o = (r.afterHours || {})[nm] || 0; out += o; if (o) outBy[nm] = (outBy[nm] || 0) + o; });
+    idle += r.notWorking || 0; });
+  const inside = Math.max(total - out, 0), inTotal = inside + idle;
+  const pctWork = inTotal > 0 ? inside / inTotal * 100 : 0;
+  const share = total > 0 ? out / total * 100 : 0;
+  const oo = Object.entries(outBy).sort((a, b) => b[1] - a[1]);
+  document.getElementById('window-card').innerHTML = `
+    <div class="win-grid">
+      <div><div class="win-num">${fmtH(inside)}</div><div class="win-cap">Client work inside ${span}</div></div>
+      <div><div class="win-num">${fmtH(out)}</div><div class="win-cap">Client work outside ${span}, <b>${share.toFixed(0)}%</b> of all client time</div></div>
+      <div><div class="win-num muted">${fmtH(idle)}</div><div class="win-cap">Not-working time inside ${span}</div></div>
+    </div>
+    <div class="win-split" title="Inside the ${span} window">
+      <i style="width:${pctWork}%;background:var(--accent)"></i><i style="flex:1;background:var(--surface-2)"></i>
+    </div>
+    <div class="win-cap">Inside your window, <b>${pctWork.toFixed(0)}%</b> of tracked time is client work.</div>
+    ${oo.length ? `<div class="oo-list">${oo.map(([nm, h]) => `<span class="oo-chip">${esc(nm)} <b>${fmtH(h)}</b> after hours</span>`).join('')}</div>` : ''}`;
+}
+
+function renderHeader() {
+  const keys = Object.keys(DATA.days || {}).sort();
+  const clientNames = PROJECTS.filter(p => p.kind !== 'business').map(p => p.name);
+  const allClient = keys.reduce((s, d) => s + clientNames.reduce((t, nm) => t + ((dayRec(d).logged || {})[nm] || 0), 0), 0);
+  document.getElementById('stat-all').textContent = fmtH(allClient);
+  document.getElementById('eyebrow').textContent = `${DATA.business || 'Your business'} · Weekly Work Recap`;
+  document.getElementById('meta-line').innerHTML = keys.length
+    ? `${keys.length} days of data · ${fmtD(parseISO(keys[0]))} → ${fmtD(parseISO(keys[keys.length - 1]))}${DATA.updated ? ` · updated ${fmtD(parseISO(DATA.updated))}` : ''}`
+    : 'No data yet. Fill the DATA block at the top of the script.';
+}
+
+renderHeader();
+renderChips();
+render();
+</script>
+</body>
+</html>
